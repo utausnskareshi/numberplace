@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<!--
+  ナンバープレース（数独）PWA
+  ==========================================================
+  概要: 9×9マスに1〜9の数字を重複なく配置するパズルゲーム。
+        バックエンド不要の完全静的Webアプリ。
+        Service Worker によりオフライン動作に対応している。
+
+  対応環境:
+    - PC ブラウザ（Chrome / Firefox / Edge / Safari）
+    - スマートフォン（Android Chrome / iOS Safari）
+    - タブレット（各種ブラウザ）
+
+  ファイル構成:
+    index.html        ← このファイル（唯一のHTMLページ）
+    css/style.css     ← レスポンシブ対応スタイルシート
+    js/app.js         ← ゲームロジック・UI制御
+    manifest.json     ← PWA設定（アイコン・テーマカラー等）
+    sw.js             ← Service Worker（オフラインキャッシュ）
+    icons/            ← PWA用アイコン群
+  ==========================================================
+-->
+<html lang="ja">
+<head>
+  <!-- 文字エンコーディング：UTF-8 で日本語を正しく表示する -->
+  <meta charset="UTF-8">
+
+  <!--
+    ビューポート設定:
+      - width=device-width  : 端末の画面幅に合わせる
+      - initial-scale=1.0   : 初期ズーム倍率を等倍にする
+      - user-scalable=no    : ピンチズームを無効化（ゲームUI保護）
+  -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+
+  <!-- 検索エンジン向けのページ説明文 -->
+  <meta name="description" content="ナンバープレース（数独）パズルゲーム - オフラインでも遊べるPWA">
+
+  <!-- ブラウザのアドレスバーやタスクバーのテーマカラー（Android Chrome 等で有効） -->
+  <meta name="theme-color" content="#1a73e8">
+
+  <!-- iOS Safari: ホーム画面に追加した際にフルスクリーンアプリとして起動させる -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+
+  <!-- iOS Safari: ステータスバーの表示スタイル（黒半透明） -->
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+  <!-- iOS Safari: ホーム画面アイコンに表示されるアプリ名 -->
+  <meta name="apple-mobile-web-app-title" content="ナンプレ">
+
+  <!-- PWA マニフェストファイルへのリンク（インストール・アイコン等の設定） -->
+  <link rel="manifest" href="manifest.json">
+
+  <!-- ブラウザのタブに表示されるファビコン（SVG形式、スケーラブル） -->
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+
+  <!-- iOS Safari: ホーム画面に追加したときのアイコン（PNG 192x192） -->
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+
+  <!-- ページタイトル（ブラウザのタブ・ブックマークに表示される） -->
+  <title>ナンバープレース</title>
+
+  <!-- アプリのスタイルシート（レスポンシブ対応） -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!--
+    #app: アプリケーション全体のルートコンテナ
+    最大幅 480px でセンタリングし、縦フレックスレイアウトで各要素を並べる
+  -->
+  <div id="app">
+
+    <!-- ========== ヘッダー ========== -->
+    <!--
+      アプリタイトルと経過タイマーを横並びで表示するヘッダー領域。
+      タイマーは js/app.js の startTimer() によって 1 秒ごとに更新される。
+    -->
+    <header class="header">
+      <h1 class="header__title">ナンバープレース</h1>
+      <div class="header__controls">
+        <!-- 経過時間表示（MM:SS 形式）。初期値は "00:00" -->
+        <span id="timer" class="timer">00:00</span>
+      </div>
+    </header>
+
+    <!-- ========== ツールバー ========== -->
+    <!--
+      難易度選択セレクトボックスと、新規ゲーム・リセットボタンを配置するツールバー。
+
+      難易度の違い（空白セル数）:
+        かんたん: 35 マス空白（ヒントが多く解きやすい）
+        ふつう  : 45 マス空白（標準的な難易度）
+        むずかしい: 54 マス空白（ヒントが少なく手強い）
+
+      ボタンの動作:
+        新しいゲーム → newGame() を呼びパズルをゼロから生成
+        リセット     → resetGame() を呼び同じパズルの最初の状態に戻す
+    -->
+    <div class="toolbar">
+      <select id="difficulty" class="toolbar__select" aria-label="難易度選択">
+        <option value="easy">かんたん</option>
+        <option value="normal" selected>ふつう</option>
+        <option value="hard">むずかしい</option>
+      </select>
+      <button id="new-game" class="btn btn--primary">新しいゲーム</button>
+      <button id="reset-game" class="btn btn--secondary">リセット</button>
+    </div>
+
+    <!-- ========== 盤面 ========== -->
+    <!--
+      9×9 マスの盤面を表示する <table> 要素。
+      実際のセル（<tr>/<td>）は buildBoardDOM() によって動的に生成される。
+
+      アクセシビリティ対応:
+        role="grid"         : スクリーンリーダーにグリッドとして認識させる
+        aria-label="..."    : グリッドの説明文
+        各 <td> に role="gridcell" と tabindex="0" を付与（キーボード操作対応）
+
+      セル識別:
+        各 <td> に data-row と data-col 属性を付与し、
+        クリックイベント時に行・列番号を取得する
+
+      境界線クラス:
+        .border-right  : 3×3 ブロック右端（列 2, 5）の太線
+        .border-bottom : 3×3 ブロック下端（行 2, 5）の太線
+    -->
+    <div class="board-container">
+      <table id="board" class="board" role="grid" aria-label="ナンバープレース盤面">
+        <!-- セルは js/app.js の buildBoardDOM() で生成される -->
+      </table>
+    </div>
+
+    <!-- ========== 数字入力パッド ========== -->
+    <!--
+      1〜9 の数字ボタンを横一列に配置した入力パッド。
+      タッチ操作（スマホ）でもキーボード操作（PC）と同様に入力できる。
+
+      動作:
+        - 通常モード  : 選択セルに数字を入力（同じ数字を押すと消去）
+        - メモモード  : 候補数字をセルの小さなグリッドに記録
+        - 9 個全て配置済みの数字は .completed クラスが付き薄く表示される
+
+      data-num 属性: クリックイベントで入力する数字を識別するために使用
+    -->
+    <div class="numpad">
+      <button class="numpad__btn" data-num="1">1</button>
+      <button class="numpad__btn" data-num="2">2</button>
+      <button class="numpad__btn" data-num="3">3</button>
+      <button class="numpad__btn" data-num="4">4</button>
+      <button class="numpad__btn" data-num="5">5</button>
+      <button class="numpad__btn" data-num="6">6</button>
+      <button class="numpad__btn" data-num="7">7</button>
+      <button class="numpad__btn" data-num="8">8</button>
+      <button class="numpad__btn" data-num="9">9</button>
+    </div>
+
+    <!-- ========== 操作ボタン ========== -->
+    <!--
+      ゲーム補助機能のボタン群。
+
+      メモ:
+        メモモードのオン/オフを切り替える。
+        オン時は aria-pressed="true" となり青くハイライト表示される。
+        メモモード中は数字パッドの入力がメモ（候補数字）として記録される。
+
+      消去:
+        選択セルの入力値またはメモをすべて消去する。
+        初期配置（与えられた数字）のセルには効果なし。
+
+      戻す:
+        直前の操作（入力・消去・メモ）を 1 手ずつ取り消す。
+        操作履歴（state.history 配列）をスタックとして利用する。
+
+      キーボードショートカット（PC 向け）:
+        1〜9 キー  : 数字入力
+        矢印キー   : セル移動
+        Delete/BS  : 消去
+        Ctrl+Z     : 元に戻す
+        M キー     : メモモード切替
+    -->
+    <div class="actions">
+      <!-- aria-pressed: メモモードのオン/オフ状態をスクリーンリーダーに伝える -->
+      <button id="memo-toggle" class="btn btn--action" aria-pressed="false">
+        <span class="btn__icon">&#9998;</span> メモ
+      </button>
+      <!-- &#9003; : ⌫ バックスペース記号 -->
+      <button id="erase" class="btn btn--action">
+        <span class="btn__icon">&#9003;</span> 消去
+      </button>
+      <!-- &#8630; : ↶ 反時計回り矢印 -->
+      <button id="undo" class="btn btn--action">
+        <span class="btn__icon">&#8630;</span> 戻す
+      </button>
+    </div>
+
+    <!-- ========== クリアダイアログ ========== -->
+    <!--
+      全マスが正答で埋まったときに表示されるモーダルダイアログ。
+
+      表示制御:
+        hidden 属性を付与中は display:none で非表示。
+        checkCompletion() が true を返した際に showClearDialog() が hidden を除去して表示する。
+
+      内容:
+        - クリアタイム（経過秒数を MM:SS 形式で表示）
+        - 「新しいゲーム」ボタン（クリックで newGame() を呼び出す）
+
+      アニメーション:
+        CSS の fadeIn / scaleIn キーフレームで滑らかに表示される
+    -->
+    <div id="clear-dialog" class="dialog-overlay" hidden>
+      <div class="dialog">
+        <!-- &#127881; : 🎉 パーティポッパー絵文字 -->
+        <h2 class="dialog__title">&#127881; クリア!</h2>
+        <!-- クリアタイムは showClearDialog() で動的に設定される -->
+        <p id="clear-time" class="dialog__message"></p>
+        <button id="clear-ok" class="btn btn--primary">新しいゲーム</button>
+      </div>
+    </div>
+
+  </div><!-- /#app -->
+
+  <!--
+    アプリケーションの JavaScript。
+    DOM 構築後に読み込まれ、buildBoardDOM() と newGame() を即時実行する。
+    type="module" は使わず通常スクリプトとすることで古めのブラウザにも対応。
+  -->
+  <script src="js/app.js"></script>
+</body>
+</html>

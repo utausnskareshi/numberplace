@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <!-- 背景のグラデーション -->
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#1565c0"/>
+      <stop offset="100%" style="stop-color:#0d47a1"/>
+    </linearGradient>
+  </defs>
+
+  <!-- 角丸の背景 -->
+  <rect width="512" height="512" rx="80" fill="url(#bg)"/>
+
+  <!-- 盤面の白い背景 -->
+  <rect x="56" y="56" width="400" height="400" rx="12" fill="#ffffff" fill-opacity="0.15"/>
+
+  <!-- 9×9 の細い罫線（内部グリッド） -->
+  <g stroke="#ffffff" stroke-opacity="0.2" stroke-width="1">
+    <!-- 横線（行区切り）: 行1〜行8の境界 -->
+    <line x1="56" y1="100.4" x2="456" y2="100.4"/>
+    <line x1="56" y1="144.9" x2="456" y2="144.9"/>
+    <!-- 3×3境界は太線で描くのでスキップ -->
+    <line x1="56" y1="233.8" x2="456" y2="233.8"/>
+    <line x1="56" y1="278.2" x2="456" y2="278.2"/>
+    <!-- 3×3境界スキップ -->
+    <line x1="56" y1="367.1" x2="456" y2="367.1"/>
+    <line x1="56" y1="411.6" x2="456" y2="411.6"/>
+
+    <!-- 縦線（列区切り）: 列1〜列8の境界 -->
+    <line x1="100.4" y1="56" x2="100.4" y2="456"/>
+    <line x1="144.9" y1="56" x2="144.9" y2="456"/>
+    <line x1="233.8" y1="56" x2="233.8" y2="456"/>
+    <line x1="278.2" y1="56" x2="278.2" y2="456"/>
+    <line x1="367.1" y1="56" x2="367.1" y2="456"/>
+    <line x1="411.6" y1="56" x2="411.6" y2="456"/>
+  </g>
+
+  <!-- 3×3 ブロック境界の太線 -->
+  <g stroke="#ffffff" stroke-opacity="0.6" stroke-width="3">
+    <!-- 横線 -->
+    <line x1="56" y1="189.3" x2="456" y2="189.3"/>
+    <line x1="56" y1="322.7" x2="456" y2="322.7"/>
+    <!-- 縦線 -->
+    <line x1="189.3" y1="56" x2="189.3" y2="456"/>
+    <line x1="322.7" y1="56" x2="322.7" y2="456"/>
+  </g>
+
+  <!-- 盤面の外枠 -->
+  <rect x="56" y="56" width="400" height="400" rx="12" fill="none" stroke="#ffffff" stroke-width="4"/>
+
+  <!--
+    数字の配置: ナンバープレースらしく一部のセルに数字を表示。
+    セルの中心座標 = 56 + 44.4 * col + 22.2  (col: 0〜8)
+    行の中心座標   = 56 + 44.4 * row + 22.2  (row: 0〜8)
+
+    初期配置（given）の数字: 白・太字
+    プレイヤー入力っぽい数字: 水色・細め
+    空白セルもあることでパズル感を出す
+  -->
+
+  <!-- 初期配置の数字（白・太字） -->
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="bold" fill="#ffffff" text-anchor="middle" dominant-baseline="central" font-size="32">
+    <!-- 行0 (y=78.2) -->
+    <tspan x="78.2" y="78.2">5</tspan>
+    <tspan x="167.1" y="78.2">3</tspan>
+    <tspan x="345" y="78.2">7</tspan>
+
+    <!-- 行1 (y=122.7) -->
+    <tspan x="78.2" y="122.7">6</tspan>
+    <tspan x="211.5" y="122.7">1</tspan>
+    <tspan x="256" y="122.7">9</tspan>
+    <tspan x="300.4" y="122.7">5</tspan>
+
+    <!-- 行2 (y=167.1) -->
+    <tspan x="122.7" y="167.1">9</tspan>
+    <tspan x="167.1" y="167.1">8</tspan>
+    <tspan x="389.3" y="167.1">6</tspan>
+
+    <!-- 行3 (y=211.5) -->
+    <tspan x="78.2" y="211.5">8</tspan>
+    <tspan x="233.8" y="211.5">6</tspan>
+    <tspan x="389.3" y="211.5">3</tspan>
+
+    <!-- 行4 (y=256) -->
+    <tspan x="78.2" y="256">4</tspan>
+    <tspan x="211.5" y="256">8</tspan>
+    <tspan x="300.4" y="256">3</tspan>
+    <tspan x="433.8" y="256">1</tspan>
+
+    <!-- 行5 (y=300.4) -->
+    <tspan x="122.7" y="300.4">7</tspan>
+    <tspan x="278.2" y="300.4">2</tspan>
+    <tspan x="433.8" y="300.4">6</tspan>
+
+    <!-- 行6 (y=345) -->
+    <tspan x="122.7" y="345">6</tspan>
+    <tspan x="345" y="345">2</tspan>
+    <tspan x="389.3" y="345">8</tspan>
+
+    <!-- 行7 (y=389.3) -->
+    <tspan x="211.5" y="389.3">4</tspan>
+    <tspan x="256" y="389.3">1</tspan>
+    <tspan x="300.4" y="389.3">9</tspan>
+    <tspan x="433.8" y="389.3">5</tspan>
+
+    <!-- 行8 (y=433.8) -->
+    <tspan x="167.1" y="433.8">8</tspan>
+    <tspan x="345" y="433.8">7</tspan>
+    <tspan x="389.3" y="433.8">9</tspan>
+  </text>
+
+  <!-- プレイヤーが入力した風の数字（水色・やや細字）でパズル進行中の雰囲気を出す -->
+  <text font-family="Arial, Helvetica, sans-serif" font-weight="normal" fill="#64b5f6" text-anchor="middle" dominant-baseline="central" font-size="30">
+    <!-- 一部のセルに入力済みの数字 -->
+    <tspan x="300.4" y="78.2">6</tspan>
+    <tspan x="433.8" y="122.7">2</tspan>
+    <tspan x="78.2" y="167.1">1</tspan>
+    <tspan x="167.1" y="256">5</tspan>
+    <tspan x="345" y="300.4">4</tspan>
+    <tspan x="78.2" y="345">3</tspan>
+    <tspan x="78.2" y="433.8">2</tspan>
+  </text>
+
+  <!-- 選択中セル風のハイライト（1つだけ光らせてゲームプレイ中の雰囲気） -->
+  <rect x="234" y="234" width="44" height="44" rx="4" fill="#ffffff" fill-opacity="0.2" stroke="#ffffff" stroke-width="2" stroke-opacity="0.7"/>
+</svg>
