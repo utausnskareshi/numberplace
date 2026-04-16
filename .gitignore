@@ -1,0 +1,18 @@
+# Claude Code ローカル開発設定
+.claude/
+
+# OS 生成ファイル
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# エディタ・IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Node.js（ローカルテスト用サーバー等）
+node_modules/
+package-lock.json
